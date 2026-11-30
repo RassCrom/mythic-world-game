@@ -7,11 +7,16 @@ import SceneVideo from './SceneVideo.jsx';
 import { HOLLOW_POSTER, HOLLOW_VIDEO } from '../preferences.js';
 import { FactionGlyph } from './CardView.jsx';
 
-export default function Home({ onCreate, onJoin, busy, onOpenStudio }) {
+// A first-time visitor gets a keeper name already filled in, so every button
+// works on the first click. They can still type their own.
+const SUGGESTED_NAMES = ['Smoulder', 'Glimmer', 'Pebble', 'Cinder', 'Clover', 'Bramble', 'Nimbus', 'Thistle', 'Ember', 'Moss'];
+const suggestName = () => SUGGESTED_NAMES[Math.floor(Math.random() * SUGGESTED_NAMES.length)];
+
+export default function Home({ onCreate, onJoin, onQuickGame, inviteCode = '', busy, onOpenStudio }) {
   const { t } = useI18n();
-  const [name, setName] = useState(localStorage.getItem('ud_name') || '');
-  const [code, setCode] = useState('');
-  const [mode, setMode] = useState(null); // null | 'join'
+  const [name, setName] = useState(() => localStorage.getItem('ud_name') || suggestName());
+  const [code, setCode] = useState(inviteCode);
+  const [mode, setMode] = useState(inviteCode ? 'join' : null); // null | 'join'
 
   const validName = name.trim().length >= 1;
 
@@ -19,6 +24,11 @@ export default function Home({ onCreate, onJoin, busy, onOpenStudio }) {
     if (!validName) return;
     sfx.click();
     onCreate(name.trim());
+  };
+  const quickGame = () => {
+    if (!validName) return;
+    sfx.click();
+    onQuickGame(name.trim());
   };
   const join = (e) => {
     e.preventDefault();
@@ -65,12 +75,20 @@ export default function Home({ onCreate, onJoin, busy, onOpenStudio }) {
             <button className="btn btn-primary" disabled={!validName || busy} onClick={create}>
               {busy ? t('Summoning…') : t('Create room')}
             </button>
-            <button className="btn" disabled={busy} onClick={() => { sfx.click(); setMode('join'); }}>
-              {t('Join with a code')}
-            </button>
+            <div className="home-actions-row">
+              <button className="btn" disabled={!validName || busy} onClick={quickGame}>
+                {t('Quick game vs a bot')}
+              </button>
+              <button className="btn" disabled={busy} onClick={() => { sfx.click(); setMode('join'); }}>
+                {t('Join with a code')}
+              </button>
+            </div>
           </div>
         ) : (
           <form className="home-actions" onSubmit={join}>
+            {inviteCode && code === inviteCode && (
+              <p className="home-invite">{t('You were invited to room {code}. Check your name, then join.', { code: inviteCode })}</p>
+            )}
             <label className="field">
               <span>{t('Room code')}</span>
               <input
@@ -95,7 +113,8 @@ export default function Home({ onCreate, onJoin, busy, onOpenStudio }) {
 
         <BattlefieldSettings />
 
-        <button
+        {/* A developer tool: still reachable at #studio, but not offered to players. */}
+        {import.meta.env.DEV && <button
           type="button"
           className="home-studio-btn"
           onClick={() => {
@@ -105,7 +124,7 @@ export default function Home({ onCreate, onJoin, busy, onOpenStudio }) {
           title="Open Developer Card & Faction Studio"
         >
           <span>🛠️</span> {t('Card & Faction Studio (Dev)')}
-        </button>
+        </button>}
 
         <p className="home-hint">{t('2–8 players · share the room code with the table')}</p>
       </div>

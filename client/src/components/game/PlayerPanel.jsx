@@ -42,7 +42,12 @@ export default function PlayerPanel({ player, view, isMe, pickable, onPick, onCa
           </span>
         )}
         <span className="player-meta">
-          <span className="badge badge-dragons" title={t('Creatures / goal')}>{player.creatures}/{view.winThreshold}</span>
+          <span
+            className={`badge badge-dragons ${view.winThreshold - player.creatures === 1 ? 'is-close' : ''}`}
+            title={view.winThreshold - player.creatures === 1 ? t('One creature from winning') : t('Creatures / goal')}
+          >
+            {player.creatures}/{view.winThreshold}
+          </span>
           {wildCount > 0 && <span className="badge badge-wild" title={t('Wild creatures: rival faction, abilities dormant')}>{t('{count} wild', { count: wildCount })}</span>}
         </span>
       </header>

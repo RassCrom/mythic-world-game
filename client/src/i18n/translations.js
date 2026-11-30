@@ -399,6 +399,23 @@ export const RU = {
   'Bring a Baby Dragon from the Nest into your stable?': 'Привести дракончика из Гнезда в своё логово?',
   'Draw an extra card with Spiked Tail?': 'Добрать дополнительную карту с помощью Шипастого хвоста?',
   'is making a choice…': 'делает выбор…',
+  // Quick game, invite links, table rules, leaving, the goal warning, results.
+  'Quick game vs a bot': 'Быстрая игра с ботом',
+  'You were invited to room {code}. Check your name, then join.': 'Вас пригласили в комнату {code}. Проверьте имя и входите.',
+  'Copy invite link': 'Скопировать ссылку-приглашение',
+  'Link copied!': 'Ссылка скопирована!',
+  'Table rules': 'Правила стола',
+  'Faction decks': 'Колоды фракций',
+  'Shared deck': 'Общая колода',
+  'Faction War on': 'Война фракций включена',
+  'Faction War off': 'Война фракций выключена',
+  'Leave the game?': 'Покинуть игру?',
+  'Your seat is kept. To come back, join room {code} from this browser.': 'Ваше место сохранится. Чтобы вернуться, войдите в комнату {code} из этого браузера.',
+  'Keep playing': 'Продолжить игру',
+  '1 to win!': 'Ещё 1 до победы!',
+  'One creature from winning': 'Одно существо до победы',
+  'Final standings': 'Итоговая таблица',
+  'Stay for a rematch — {name} can start one.': 'Оставайтесь на реванш — {name} может его начать.',
   ...RU_LORE,
 };
 

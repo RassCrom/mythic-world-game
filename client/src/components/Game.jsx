@@ -25,6 +25,7 @@ export default function Game({ view, send, onLeave, onOpenCodex }) {
   const [showDiscard, setShowDiscard] = useState(false);
   const [poppedIid, setPoppedIid] = useState(null); // hand card lifted out of the fan
   const [muted, setMutedState] = useState(isMuted());
+  const [confirmLeave, setConfirmLeave] = useState(false);
   const logEndRef = useRef(null);
   const handRef = useRef(null);
 
@@ -85,6 +86,12 @@ export default function Game({ view, send, onLeave, onOpenCodex }) {
   // A card leaving or entering the hand invalidates whichever card was lifted.
   const handKey = myHand.map((c) => c.iid).join(',');
   useEffect(() => { setPoppedIid(null); }, [handKey]);
+
+  // One stray tap on the corner button used to drop you out of a live game.
+  const requestLeave = () => {
+    if (view.status === 'playing' && !view.winner) { sfx.click(); setConfirmLeave(true); }
+    else onLeave();
+  };
 
   const toggleMute = () => {
     const m = !muted;
@@ -229,7 +236,7 @@ export default function Game({ view, send, onLeave, onOpenCodex }) {
       )}
       {/* The command rail keeps turn state and utility actions in one predictable place. */}
       <header className="topbar">
-        <button className="icon-button topbar-leave" onClick={onLeave} aria-label={t('Leave the game')} title={t('Leave game')}>
+        <button className="icon-button topbar-leave" onClick={requestLeave} aria-label={t('Leave the game')} title={t('Leave game')}>
           <svg viewBox="0 0 24 24" className="glyph" aria-hidden="true"><path d="m10 6-6 6 6 6M4 12h12M16 5h3a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         <div className="topbar-mid">
@@ -431,6 +438,8 @@ export default function Game({ view, send, onLeave, onOpenCodex }) {
         choosePlayer={choosePlayer}
         showDiscard={showDiscard}
         setShowDiscard={setShowDiscard}
+        confirmLeave={confirmLeave}
+        setConfirmLeave={setConfirmLeave}
         onInspect={showCardPreview}
         onInspectEnd={hideCardPreview}
       />

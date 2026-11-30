@@ -10,6 +10,20 @@ import { useI18n } from './i18n/index.jsx';
 
 const EMBER_INDICES = Array.from({ length: 14 }, (_, index) => index);
 
+// An invite link is the site URL with ?room=CODE. Read it once and drop it from
+// the address bar, so a refresh after joining does not offer the code again.
+function readInviteCode() {
+  if (typeof window === 'undefined') return '';
+  const params = new URLSearchParams(window.location.search);
+  const code = (params.get('room') || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 8);
+  if (params.has('room')) {
+    params.delete('room');
+    const qs = params.toString();
+    window.history.replaceState(null, '', window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+  }
+  return code.length >= 4 ? code : '';
+}
+
 function checkStudioMode() {
   if (typeof window === 'undefined') return false;
   const params = new URLSearchParams(window.location.search);
@@ -26,8 +40,29 @@ export default function App() {
   const [codexOpen, setCodexOpen] = useState(false);
   const [codexFaction, setCodexFaction] = useState(null); // opens the codex filtered to one faction
   const browseFactionDeck = (faction) => { setCodexFaction(faction); setCodexOpen(true); };
+  const [inviteCode] = useState(readInviteCode);
   const connRef = useRef(null);
   const toastTimer = useRef(null);
+  // Quick game: once the new room's lobby arrives, add one bot, then start.
+  // null | 'addBot' (send it) | 'waitBot' (sent, waiting for the seat to fill)
+  const quickStartRef = useRef(null);
+
+  const handleState = useCallback((state) => {
+    setView(state);
+    const step = quickStartRef.current;
+    if (!step) return;
+    if (state.status !== 'lobby' || !state.youAreHost) {
+      quickStartRef.current = null;
+      return;
+    }
+    if (state.players.length >= 2) {
+      quickStartRef.current = null;
+      connRef.current?.send({ type: 'start' });
+    } else if (step === 'addBot') {
+      quickStartRef.current = 'waitBot';
+      connRef.current?.send({ type: 'addBot', difficulty: 'medium' });
+    }
+  }, []);
 
   const showToast = useCallback((msg, isError = true) => {
     setToast({ msg, isError });
@@ -37,6 +72,7 @@ export default function App() {
   }, []);
 
   const leave = useCallback(() => {
+    quickStartRef.current = null;
     connRef.current?.close();
     connRef.current = null;
     localStorage.removeItem('ud_room');
@@ -57,7 +93,7 @@ export default function App() {
       name,
       token: getToken(),
       handlers: {
-        onState: setView,
+        onState: handleState,
         onStatus: setStatus,
         onError: (msg, fatal) => {
           showToast(msg);
@@ -66,7 +102,7 @@ export default function App() {
       },
     });
     return true;
-  }, [leave, showToast]);
+  }, [handleState, leave, showToast]);
 
   const runBusy = useCallback(async (operation, fallbackMessage) => {
     setBusy(true);
@@ -91,8 +127,18 @@ export default function App() {
     }, 'Could not create a room.')
   ), [connectToRoom, runBusy]);
 
+  const quickGame = useCallback((name) => (
+    runBusy(async () => {
+      const { code } = await createRoom();
+      quickStartRef.current = 'addBot';
+      return connectToRoom(code, name);
+    }, 'Could not create a room.')
+  ), [connectToRoom, runBusy]);
+
   // Auto-rejoin after a refresh: same room code + player token = same seat.
+  // An invite link wins over the last room: the home screen offers to join it.
   useEffect(() => {
+    if (inviteCode) return;
     const code = localStorage.getItem('ud_room');
     const name = localStorage.getItem('ud_name');
     if (code && name) joinRoom(code, name);
@@ -148,6 +194,8 @@ export default function App() {
       <Home
         onCreate={create}
         onJoin={joinRoom}
+        onQuickGame={quickGame}
+        inviteCode={inviteCode}
         busy={busy || status === 'connecting'}
         onOpenStudio={openStudio}
       />

@@ -13,7 +13,7 @@ const FACTION_DECK_SIZE = Object.fromEntries(FACTION_IDS.map((f) => [f, buildDec
 
 export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) {
   const { t } = useI18n();
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState(null); // null | 'code' | 'link'
   const [difficulty, setDifficulty] = useState('medium');
   const [botFaction, setBotFaction] = useState('auto');
   const canStart = view.youAreHost && view.players.length >= 2;
@@ -22,15 +22,26 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
   const deckMode = view.settings?.deckMode || 'faction';
   const counts = Object.fromEntries(FACTION_IDS.map((f) => [f, view.players.filter((p) => p.faction === f).length]));
 
-  const copy = async () => {
+  // Friends at the same table read the code aloud; friends elsewhere get a
+  // link that opens the join form with the code already filled in.
+  const inviteLink = `${window.location.origin}${window.location.pathname}?room=${view.code}`;
+  const copy = async (what) => {
     try {
-      await navigator.clipboard.writeText(view.code);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
+      await navigator.clipboard.writeText(what === 'link' ? inviteLink : view.code);
+      setCopied(what);
+      setTimeout(() => setCopied(null), 1500);
     } catch {
       showToast(t('Copy failed — the code is {code}', { code: view.code }), true);
     }
   };
+  const addBot = () => {
+    sfx.click();
+    send({ type: 'addBot', difficulty, faction: botFaction === 'auto' ? undefined : botFaction });
+  };
+  const rulesSummary = [
+    deckMode === 'faction' ? t('Faction decks') : t('Shared deck'),
+    view.settings?.factionWar ? t('Faction War on') : t('Faction War off'),
+  ].join(' · ');
 
   const pickFaction = (faction) => {
     if (me?.faction === faction) return;
@@ -45,11 +56,16 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
         <h1 className="lobby-title">{t('The Roost')}</h1>
         <p className="lobby-sub">{t('Pick a side, gather your players, then let the sparks fly.')}</p>
 
-        <button className="room-code" onClick={copy} title={t('Copy room code')}>
-          <span className="room-code-label">{t('Room code')}</span>
-          <span className="room-code-value">{view.code}</span>
-          <span className="room-code-copy">{copied ? t('Copied!') : t('Tap to copy')}</span>
-        </button>
+        <div className="room-share">
+          <button className="room-code" onClick={() => copy('code')} title={t('Copy room code')}>
+            <span className="room-code-label">{t('Room code')}</span>
+            <span className="room-code-value">{view.code}</span>
+            <span className="room-code-copy">{copied === 'code' ? t('Copied!') : t('Tap to copy')}</span>
+          </button>
+          <button type="button" className="btn btn-sm room-link" onClick={() => { sfx.click(); copy('link'); }}>
+            {copied === 'link' ? t('Link copied!') : t('Copy invite link')}
+          </button>
+        </div>
 
         <section className="faction-pick" aria-label={t('Choose your faction')}>
           {FACTION_IDS.map((id) => {
@@ -122,7 +138,12 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
             </li>
           ))}
           {Array.from({ length: Math.max(0, 2 - view.players.length) }, (_, i) => (
-            <li key={'empty' + i} className="player-empty">{t('Waiting for a challenger…')}</li>
+            <li key={'empty' + i} className="player-empty">
+              <span>{t('Waiting for a challenger…')}</span>
+              {view.youAreHost && !roomFull && (
+                <button type="button" className="btn btn-sm player-empty-bot" onClick={addBot}>{t('Add a bot')}</button>
+              )}
+            </li>
           ))}
         </ul>
 
@@ -147,34 +168,41 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
               <button
                 className="btn"
                 disabled={roomFull}
-                onClick={() => { sfx.click(); send({ type: 'addBot', difficulty, faction: botFaction === 'auto' ? undefined : botFaction }); }}
+                onClick={addBot}
               >
                 {roomFull ? t('Room full') : t('Add a bot')}
               </button>
             </div>
 
-            <label className="field bot-field deck-mode">
-              <span>{t('Draw pile')}</span>
-              <select
-                value={deckMode}
-                onChange={(e) => { sfx.click(); send({ type: 'setSettings', settings: { deckMode: e.target.value } }); }}
-              >
-                <option value="faction">{t('Faction decks — draw only your own faction’s cards')}</option>
-                <option value="shared">{t('Shared deck (classic) — one mixed pile of every faction')}</option>
-              </select>
-            </label>
+            {/* The defaults suit most tables, so the rules stay folded away. */}
+            <details className="lobby-rules">
+              <summary>
+                <strong>{t('Table rules')}</strong>
+                <span>{rulesSummary}</span>
+              </summary>
+              <label className="field bot-field deck-mode">
+                <span>{t('Draw pile')}</span>
+                <select
+                  value={deckMode}
+                  onChange={(e) => { sfx.click(); send({ type: 'setSettings', settings: { deckMode: e.target.value } }); }}
+                >
+                  <option value="faction">{t('Faction decks — draw only your own faction’s cards')}</option>
+                  <option value="shared">{t('Shared deck (classic) — one mixed pile of every faction')}</option>
+                </select>
+              </label>
 
-            <label className="toggle-row">
-              <input
-                type="checkbox"
-                checked={!!view.settings?.factionWar}
-                onChange={(e) => { sfx.click(); send({ type: 'setSettings', settings: { factionWar: e.target.checked } }); }}
-              />
-              <span>
-                <strong>{t('Faction War')}</strong>
-                <small>{t('When anyone wins, their whole faction shares the victory.')}</small>
-              </span>
-            </label>
+              <label className="toggle-row">
+                <input
+                  type="checkbox"
+                  checked={!!view.settings?.factionWar}
+                  onChange={(e) => { sfx.click(); send({ type: 'setSettings', settings: { factionWar: e.target.checked } }); }}
+                />
+                <span>
+                  <strong>{t('Faction War')}</strong>
+                  <small>{t('When anyone wins, their whole faction shares the victory.')}</small>
+                </span>
+              </label>
+            </details>
           </>
         )}
         {!view.youAreHost && view.settings?.factionWar && (

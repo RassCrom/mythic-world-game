@@ -75,12 +75,15 @@ export function SideRail({ view, isMyTurn, send, me }) {
 function RailScore({ name, creatures, goal, faction, isTurn, isYou }) {
   const { t } = useI18n();
   const pips = goal <= MAX_PIPS ? goal : 0;
+  // One creature short of the goal is the moment the table has to react.
+  const close = goal - creatures === 1;
   return (
     <div
-      className={`rail-score ${isYou ? 'rail-score-you' : ''} ${isTurn ? 'is-turn' : ''} score-${faction || 'neutral'}`}
+      className={`rail-score ${isYou ? 'rail-score-you' : ''} ${isTurn ? 'is-turn' : ''} ${close ? 'is-close' : ''} score-${faction || 'neutral'}`}
       aria-label={t('{name}: {count} of {goal} creatures', { name, count: creatures, goal })}
     >
       <span className="rail-score-name">{name}</span>
+      {close && <span className="rail-close-tag">{t('1 to win!')}</span>}
       <strong aria-hidden="true">{creatures}<small>/{goal}</small></strong>
       {pips ? (
         <span className="rail-pips" aria-hidden="true">

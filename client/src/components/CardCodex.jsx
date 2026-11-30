@@ -57,7 +57,8 @@ export function CardDetails({ defId, compact = false }) {
           <div><dt>{t('Copies')}</dt><dd>{def.qty}</dd></div>
           <div><dt>{t('Zone')}</dt><dd>{t(def.type === 'magic' || def.type === 'instant' ? 'Discard after use' : def.type === 'baby' ? 'Nest / Stable' : 'Deck')}</dd></div>
         </dl>
-        {!compact && (
+        {/* Animation check for development; players just read the card. */}
+        {!compact && import.meta.env.DEV && (
           <div className="card-animation-tester">
             <button
               type="button"

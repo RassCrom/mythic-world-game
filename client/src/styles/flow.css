@@ -1,0 +1,98 @@
+/* Getting into a game and getting out of one: quick game and invite links on
+   the home screen, the lobby's share row and folded table rules, the leave
+   check, the "1 to win" warning and the final standings. Loaded before
+   battle.css so the battle clarity layer still has the last word. */
+
+/* Home: one primary action, two secondary ones side by side under it. */
+.home-actions-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.home-actions-row .btn { min-width: 0; padding-inline: 10px; }
+@media (max-width: 380px) {
+  .home-actions-row { grid-template-columns: 1fr; }
+}
+.home-invite {
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: rgba(255, 209, 102, .08);
+  color: var(--text);
+  font-size: .9rem;
+  line-height: 1.4;
+}
+
+/* Lobby: the code and the invite link are one group. */
+.room-share { display: flex; flex-direction: column; gap: 8px; }
+.room-share .room-link { align-self: center; }
+
+.player-empty { flex-wrap: wrap; gap: 10px; }
+.player-empty .player-empty-bot { font-style: normal; min-height: 34px; padding: 4px 14px; }
+
+.lobby-rules { border: 1px solid var(--line); border-radius: 12px; background: rgba(24, 16, 48, .62); }
+.lobby-rules[open] { border-color: var(--line-strong); }
+.lobby-rules summary {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px;
+  padding: 10px 12px;
+  cursor: pointer;
+  list-style: none;
+}
+.lobby-rules summary::-webkit-details-marker { display: none; }
+.lobby-rules summary::before { content: '›'; color: var(--gold); transition: transform .18s ease; }
+.lobby-rules[open] summary::before { transform: rotate(90deg); }
+.lobby-rules summary strong { color: var(--gold); font-size: .78rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.lobby-rules summary span { color: var(--text-dim); font-size: .82rem; }
+.lobby-rules > :not(summary) { margin: 0 12px 12px; }
+
+/* Leave check. */
+.modal-text { margin: 0 0 16px; text-align: center; color: var(--text-dim); line-height: 1.5; }
+
+/* One creature from the goal: the score turns hot so nobody misses it. */
+.rail-close-tag {
+  display: inline-block;
+  margin: 1px auto 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: .6rem;
+  font-weight: 800;
+  letter-spacing: .05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.rail-score.is-close strong { color: #ffb4a6; }
+.rail-score.is-close .rail-pips i.is-lit { filter: drop-shadow(0 0 4px rgba(255, 120, 100, .9)); }
+.badge-dragons.is-close {
+  background: var(--danger);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 107, 138, .35);
+  animation: close-pulse 1.6s ease-in-out infinite;
+}
+@keyframes close-pulse {
+  50% { box-shadow: 0 0 0 5px rgba(255, 107, 138, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-dragons.is-close { animation: none; }
+}
+:root[data-effects="reduced"] .badge-dragons.is-close { animation: none; }
+
+/* Result screen: the final table, winners on top. */
+.win-standings {
+  list-style: none;
+  margin: 4px auto 16px;
+  padding: 0;
+  width: min(340px, 100%);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.win-standings li {
+  display: flex; align-items: center; gap: 10px;
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+}
+.win-standings li.is-winner { border-color: var(--gold); background: rgba(255, 209, 102, .12); }
+.win-standings li.is-you .win-standings-name { color: var(--gold); }
+.win-standings-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+.win-standings-score { font-variant-numeric: tabular-nums; font-weight: 800; color: var(--text-dim); }
+.win-standings li.is-winner .win-standings-score { color: var(--gold); }
+.win-wait { margin: 12px 0 0; text-align: center; color: var(--text-dim); font-size: .88rem; }

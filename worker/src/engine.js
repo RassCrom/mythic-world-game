@@ -186,7 +186,9 @@ export const DEFAULT_DECK_MODE = 'faction';
 // deckMode 'faction' (default): each keeper draws from their own faction’s
 // pile, built only from that faction’s cards — neutral cards stay out of the
 // game. Keepers of the same faction share that pile; the discard pile is
-// shared by everyone. 'shared' (classic): one mixed pile of every card in
+// shared by everyone. A rival card that reaches a keeper's hand (stolen,
+// traded, taken) plays for them like any other card; a rival creature enters
+// their stable wild. 'shared' (classic): one mixed pile of every card in
 // g.deck.
 function factionDecks(g) {
   return g.settings?.deckMode === 'faction';
@@ -201,16 +203,6 @@ function pileFor(g, pid) {
 function setPile(g, pid, cards) {
   if (!factionDecks(g)) g.deck = cards;
   else g.piles[byId(g, pid).faction] = cards;
-}
-
-// With faction decks a keeper plays only their own faction's cards. A rival
-// card that reaches their hand (stolen, traded, taken) is dead weight there:
-// it can be discarded or traded away, never played.
-export const FOREIGN_CARD_ERROR = 'With faction decks you can only play your own faction’s cards.';
-function isForeignCard(g, pid, iid) {
-  if (!factionDecks(g)) return false;
-  const f = DEFS[g.inst[iid]]?.faction;
-  return !!f && f !== 'neutral' && f !== byId(g, pid)?.faction;
 }
 
 // Neutral cards belong to nobody, so they are dealt round-robin across the
@@ -1019,9 +1011,7 @@ function execStep(g, frame, step, choice) {
 
     case 'fromDiscard': {
       const pid = resolveWho(g, frame, step.who);
-      // To the hand: only cards this keeper could actually play (faction decks).
-      const cands = g.discard.filter((iid) => matchesDeckFilter(g, iid, step.filter) &&
-        (step.to === 'stable' || !isForeignCard(g, pid, iid)));
+      const cands = g.discard.filter((iid) => matchesDeckFilter(g, iid, step.filter));
       if (!cands.length) return 'done';
       if (choice === undefined) {
         setPrompt(g, {
@@ -1554,7 +1544,7 @@ function openWindow(g) {
   const awaiting = g.players
     .filter((p) => p.id !== top.playerId)
     .filter((p) => !playerMods(g, p.id).has('noInstants'))
-    .filter((p) => p.hand.some((iid) => defOf(g, iid).type === 'instant' && !isForeignCard(g, p.id, iid)))
+    .filter((p) => p.hand.some((iid) => defOf(g, iid).type === 'instant'))
     .map((p) => p.id);
   g.window = awaiting.length ? { awaiting } : null;
 }
@@ -1869,7 +1859,6 @@ function canPlayNow(g, pid) {
 function playValidation(g, pid, iid, targetPlayerId) {
   const d = defOf(g, iid);
   const mods = playerMods(g, pid);
-  if (isForeignCard(g, pid, iid)) return FOREIGN_CARD_ERROR;
   switch (d.type) {
     case 'instant':
       return 'Instants can only be played in response to another card.';
@@ -1922,7 +1911,6 @@ export function playCard(g, pid, iid, targetPlayerId) {
   if (d.type === 'instant') {
     if (!g.window || !g.window.awaiting.includes(pid)) return { error: 'There is nothing to respond to.' };
     if (playerMods(g, pid).has('noInstants')) return { error: 'You cannot play Instant cards.' };
-    if (isForeignCard(g, pid, iid)) return { error: FOREIGN_CARD_ERROR };
     p.hand = p.hand.filter((x) => x !== iid);
     const uncounterable = !!d.uncounterable || playerMods(g, pid).has('uncounterable');
     g.chain.push({ iid, playerId: pid, negated: false, uncounterable });
@@ -2124,7 +2112,7 @@ export function viewFor(g, pid) {
   let canDraw = false;
   if (g.status === 'playing' && me) {
     if (g.window && g.window.awaiting.includes(pid)) {
-      playable = me.hand.filter((iid) => defOf(g, iid).type === 'instant' && !isForeignCard(g, pid, iid));
+      playable = me.hand.filter((iid) => defOf(g, iid).type === 'instant');
     } else if (canPlayNow(g, pid)) {
       playable = me.hand.filter((iid) => isPlayable(g, pid, iid));
       canDraw = true;

@@ -5255,9 +5255,8 @@ h1, h2, h3, .lobby-title, .room-code-value, .card-details-copy h2, .codex-head h
   .opponents .player-head .badge-faction { display: none; }
 }
 
-/* Faction decks: a rival card in hand is dead weight, so it reads as one. */
-.fan-slot.is-foreign > .card { filter: saturate(.35) brightness(.78); }
-.fan-slot.is-foreign .foreign-tag {
+/* A rival creature in hand still plays, but it will join your stable wild. */
+.fan-slot.is-wild-entry .wild-tag {
   position: absolute;
   top: -8px;
   left: 50%;

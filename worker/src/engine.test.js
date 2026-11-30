@@ -986,35 +986,75 @@ test('a placeholder name follows its keeper to a new faction; a chosen name stay
   assert.equal(playerOf(game, named).name, 'Dragon Slayer');
 });
 
-test('faction decks: a rival card in your hand cannot be played, not even an instant', () => {
-  const game = createGame('RIVAL');
+// A two-keeper faction-deck game, Aster (dragon) to act first.
+function factionDeckGame(code) {
+  const game = createGame(code);
   const first = addPlayer(game, { token: 'first', name: 'Aster' }).playerId; // dragon
   const second = addPlayer(game, { token: 'second', name: 'Bramble' }).playerId; // unicorn
   const originalRandom = Math.random;
   Math.random = () => 0;
   try { assert.deepEqual(startGame(game, first), {}); } finally { Math.random = originalRandom; }
   assert.equal(activePlayer(game).id, first);
+  return { game, first, second };
+}
 
-  // Bramble's whole hand is unicorn cards; hand one of them to Aster.
-  const rivalCard = playerOf(game, second).hand.find((iid) => DEFS[game.inst[iid]].type !== 'instant');
-  playerOf(game, second).hand = playerOf(game, second).hand.filter((iid) => iid !== rivalCard);
-  playerOf(game, first).hand.push(rivalCard);
-  assert.ok(!viewFor(game, first).playable.includes(rivalCard), 'not offered as playable');
-  assert.deepEqual(playCard(game, first, rivalCard), { error: 'With faction decks you can only play your own faction’s cards.' });
+// Take the first card matching `pick` out of any pile or hand.
+function takeCardWhere(game, pick) {
+  const zones = [...Object.values(game.piles), ...game.players.map((p) => p.hand)];
+  for (const zone of zones) {
+    const iid = zone.find((candidate) => pick(DEFS[game.inst[candidate]]));
+    if (iid) { zone.splice(zone.indexOf(iid), 1); return iid; }
+  }
+  assert.fail('no card matches');
+}
 
-  // A rival instant does not open a response window for its holder either.
-  const neigh = playerOf(game, second).hand.find((iid) => DEFS[game.inst[iid]].type === 'instant')
-    ?? game.piles.unicorn.find((iid) => DEFS[game.inst[iid]].type === 'instant');
-  game.piles.unicorn = game.piles.unicorn.filter((iid) => iid !== neigh);
-  playerOf(game, second).hand = playerOf(game, second).hand.filter((iid) => DEFS[game.inst[iid]].type !== 'instant');
-  playerOf(game, first).hand = playerOf(game, first).hand.filter((iid) => DEFS[game.inst[iid]].type !== 'instant');
-  playerOf(game, second).hand.push(rivalCard);
-  playerOf(game, first).hand = playerOf(game, first).hand.filter((iid) => iid !== rivalCard);
-  playerOf(game, second).hand.push(game.piles.dragon.find((iid) => DEFS[game.inst[iid]].type === 'instant'));
-  const mine = viewFor(game, first).playable[0];
-  assert.ok(mine, 'Aster has a card to play');
-  assert.deepEqual(playCard(game, first, mine), {});
-  assert.equal(game.window, null, 'Bramble holds only a rival Roar!, so nobody is asked to respond');
+function dropInstants(game, pid) {
+  const p = playerOf(game, pid);
+  p.hand = p.hand.filter((iid) => DEFS[game.inst[iid]].type !== 'instant');
+}
+
+test('faction decks: a rival card in your hand plays like your own; its creature joins wild', () => {
+  const { game, first, second } = factionDeckGame('RIVAL');
+  dropInstants(game, second); // nobody can answer, so the play resolves at once
+  const rival = takeCardWhere(game, (d) => d.type === 'basic' && d.faction === 'unicorn');
+  playerOf(game, first).hand.push(rival);
+  assert.ok(viewFor(game, first).playable.includes(rival), 'offered as playable');
+  assert.deepEqual(playCard(game, first, rival), {});
+  passAllResponses(game);
+  assert.ok(playerOf(game, first).stable.includes(rival), 'joins the stable');
+  assert.equal(isLoyal(game, rival), false, 'a rival creature is wild in your stable');
+});
+
+test('faction decks: a rival instant in hand can stop a card', () => {
+  const { game, first, second } = factionDeckGame('RIVAL');
+  dropInstants(game, first);
+  dropInstants(game, second);
+  const roar = takeCardWhere(game, (d) => d.type === 'instant' && d.faction === 'dragon' && !d.uncounterable);
+  playerOf(game, second).hand.push(roar); // a dragon Roar! in the unicorn keeper's hand
+  const basic = takeCardWhere(game, (d) => d.type === 'basic' && d.faction === 'dragon');
+  playerOf(game, first).hand.push(basic);
+
+  assert.deepEqual(playCard(game, first, basic), {});
+  assert.deepEqual(game.window?.awaiting, [second], 'the rival Roar! opens a response window');
+  assert.ok(viewFor(game, second).playable.includes(roar));
+  assert.deepEqual(playCard(game, second, roar), {});
+  passAllResponses(game);
+  assert.ok(game.discard.includes(basic), 'the stopped card is discarded');
+  assert.ok(!playerOf(game, first).stable.includes(basic));
+});
+
+test('faction decks: discard-pile picks offer rival cards too', () => {
+  const { game, first, second } = factionDeckGame('RIVAL');
+  dropInstants(game, second);
+  const rivalMagic = takeCardWhere(game, (d) => d.type === 'magic' && d.faction === 'unicorn');
+  game.discard.push(rivalMagic);
+  const stormwing = takeCardWhere(game, (d) => d.id === 'm_stormwing'); // take a Magic card from the discard
+  playerOf(game, first).hand.push(stormwing);
+
+  assert.deepEqual(playCard(game, first, stormwing), {});
+  passAllResponses(game);
+  assert.equal(game.prompt?.kind, 'pickList');
+  assert.ok(game.prompt.candidates.includes(rivalMagic), 'the rival Magic card is on offer');
 });
 
 test('the classic shared deck still lets you play any faction’s card', () => {

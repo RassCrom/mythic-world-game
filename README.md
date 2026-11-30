@@ -56,10 +56,12 @@ project) over classic take-that card-game mechanics.
   only its own faction’s cards are shuffled back in. Each pile keeps its own
   deck-out count — the game ends when any one pile has run dry twice, and the
   keeper with the most creatures wins.
-- **You play only your own faction’s cards.** A rival card that lands in your
-  hand (stolen, traded, taken) is marked *Rival* and cannot be played — not
-  even an instant. It can still be discarded or traded away. Effects that pick
-  a card from the discard pile for your hand only offer your own faction’s.
+- **Rival cards play like your own.** You only *draw* your own faction’s
+  cards, but a rival card that lands in your hand (stolen, traded, taken from
+  the discard pile) can be played whenever its own conditions are met —
+  instants included. A rival creature joins your stable *wild*: it counts
+  toward your goal, but a Magical one keeps its ability asleep until it is
+  tamed. The hand marks such creatures *Wild* before you play them.
 - **At most 3 keepers per faction** with faction decks, so no pile is drained
   by a crowd (eight seats still fit, 3/3/2). The lobby shows *n/3* per faction
   and links to *Browse your deck* — the codex filtered to your faction.

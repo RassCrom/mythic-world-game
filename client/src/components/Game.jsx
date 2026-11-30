@@ -391,18 +391,19 @@ export default function Game({ view, send, onLeave, onOpenCodex }) {
           {myHand.map((c, i) => {
             const inPrompt = myPrompt && myPrompt.kind === 'pickHand';
             const clickable = inPrompt ? candidateSet.has(c.iid) : playableSet.has(c.iid);
-            // Faction decks: a rival card in hand can be discarded, never played.
-            const cardFaction = DEFS[c.defId]?.faction;
-            const foreign = view.settings?.deckMode === 'faction' && !!cardFaction &&
-              cardFaction !== 'neutral' && cardFaction !== me?.faction;
+            // Any card in hand can be played. A rival creature enters your
+            // stable wild, though, so say so before it is played.
+            const cardDef = DEFS[c.defId];
+            const entersWild = !!me?.faction && ['baby', 'basic', 'magical'].includes(cardDef?.type) &&
+              !!cardDef.faction && cardDef.faction !== 'neutral' && cardDef.faction !== me.faction;
             return (
               <div
                 key={c.iid}
-                className={`fan-slot ${poppedIid === c.iid ? 'is-popped' : ''} ${foreign ? 'is-foreign' : ''} ${clickable ? 'is-clickable' : ''}`}
+                className={`fan-slot ${poppedIid === c.iid ? 'is-popped' : ''} ${entersWild ? 'is-wild-entry' : ''} ${clickable ? 'is-clickable' : ''}`}
                 style={{ '--k': i - (myHand.length - 1) / 2, zIndex: i + 1 }}
-                title={foreign ? t('Rival card — you can only play your own faction’s cards') : undefined}
+                title={entersWild ? t('Rival creature — it joins your stable wild: it counts toward your goal, but its ability stays asleep') : undefined}
               >
-                {foreign && <span className="foreign-tag" aria-hidden="true">{t('Rival')}</span>}
+                {entersWild && <span className="wild-tag" aria-hidden="true">{t('Wild')}</span>}
                 <CardView
                   iid={c.iid}
                   defId={c.defId}

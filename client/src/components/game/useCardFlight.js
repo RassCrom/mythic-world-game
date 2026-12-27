@@ -7,16 +7,7 @@ function reducedMotion() {
 }
 
 function getCardZone(element) {
-  const panel = element.closest('.player-panel');
-  if (panel) {
-    return panel.classList.contains('is-me') ? 'stable:me' : `stable:${panel.querySelector('.player-name')?.textContent || 'opp'}`;
-  }
-  if (element.closest('.hand')) return 'hand';
-  if (element.closest('.chain')) return 'chain';
-  if (element.closest('[data-zone="deck"]')) return 'deck';
-  if (element.closest('.pile-nest')) return 'nest';
-  if (element.closest('.pile')) return 'pile';
-  return 'other';
+  return element.closest('[data-zone]')?.dataset.zone || 'other';
 }
 
 export function triggerStableLandingEffect(element, options = {}) {
@@ -81,7 +72,7 @@ export function useCardFlight(view) {
         continue;
       }
 
-      if (!from && !firstPass && deckRect && element.closest('.hand, .stable')) {
+      if (!from && !firstPass && deckRect && (currentZone === 'hand' || currentZone.startsWith('stable:'))) {
         from = deckRect;
       }
       if (!from) continue;

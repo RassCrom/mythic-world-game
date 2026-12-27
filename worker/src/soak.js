@@ -34,6 +34,8 @@ function dispatch(g, pid, m) {
   switch (m.type) {
     case 'play': return E.playCard(g, pid, String(m.iid), m.targetPlayerId);
     case 'drawAction': return E.drawAction(g, pid);
+    case 'offer': return E.offerCard(g, pid, String(m.iid));
+    case 'spendStardust': return E.spendStardust(g, pid);
     case 'pass': return E.passWindow(g, pid);
     case 'choose': return E.choose(g, pid, m.value === null ? null : m.value);
     default: return { error: 'unknown action' };
@@ -78,7 +80,7 @@ function zoneProblems(g) {
 export function playOneGame({ seed, seats, deckMode, difficulty }) {
   const realRandom = Math.random;
   Math.random = mulberry32(seed);
-  const result = { seed, seats, deckMode, problems: [], botErrors: [], winnerFaction: null, turns: 0, factions: [] };
+  const result = { seed, seats, deckMode, problems: [], botErrors: [], winnerFaction: null, turns: 0, rounds: 0, extraActions: 0, factions: [] };
   try {
     const g = E.createGame('SOAK');
     g.settings.deckMode = deckMode;
@@ -105,6 +107,7 @@ export function playOneGame({ seed, seats, deckMode, difficulty }) {
         res = fallback(g, bid);
         if (res && res.error) { result.problems.push(`wedged: ${res.error}`); break; }
       }
+      if (action?.type === 'spendStardust' && !res?.error) result.extraActions++;
       for (const p of zoneProblems(g)) result.problems.push(`step ${steps}: ${p}`);
       if (result.problems.length) break;
     }
@@ -112,6 +115,7 @@ export function playOneGame({ seed, seats, deckMode, difficulty }) {
       result.problems.push(`never ended (${MAX_STEPS} steps): ${g.log.slice(-3).map((l) => l.msg).join(' / ')}`);
     }
     result.turns = g.turnSeq;
+    result.rounds = g.turnSeq / g.players.length;
     result.winnerFaction = g.players.find((p) => p.id === g.winnerId)?.faction ?? null;
   } catch (error) {
     result.problems.push(`crash: ${error.stack.split('\n').slice(0, 3).join(' | ')}`);
@@ -122,7 +126,7 @@ export function playOneGame({ seed, seats, deckMode, difficulty }) {
 }
 
 export function runSoak({ games = 300, deckMode = 'faction', difficulty, firstSeed = 1 } = {}) {
-  const summary = { games, deckMode, failures: [], botErrors: {}, wins: {}, seats: {}, turns: [] };
+  const summary = { games, deckMode, failures: [], botErrors: {}, wins: {}, seats: {}, turns: [], rounds: [], extraActions: 0, moonGames: 0 };
   for (let n = 0; n < games; n++) {
     const seed = firstSeed + n;
     const r = playOneGame({ seed, seats: 2 + (n % 7), deckMode, difficulty });
@@ -131,6 +135,9 @@ export function runSoak({ games = 300, deckMode = 'faction', difficulty, firstSe
     if (r.winnerFaction) summary.wins[r.winnerFaction] = (summary.wins[r.winnerFaction] || 0) + 1;
     for (const f of r.factions) summary.seats[f] = (summary.seats[f] || 0) + 1;
     summary.turns.push(r.turns);
+    summary.rounds.push(r.rounds);
+    summary.extraActions += r.extraActions;
+    if (r.rounds > E.MOON_ROUND - 1) summary.moonGames++;
   }
   return summary;
 }
@@ -209,6 +216,11 @@ if (import.meta.url === pathToFileURL(process.argv[1] || '').href && process.arg
   const turns = [...s.turns].sort((a, b) => a - b);
   console.log(`${games} games · ${deckMode} decks · ${difficulty || 'mixed'} bots`);
   console.log(`turns: median ${turns[turns.length >> 1]}, max ${turns.at(-1)}`);
+  const rounds = [...s.rounds].sort((a, b) => a - b);
+  const over = rounds.filter((n) => n > 20).length;
+  console.log(`rounds: median ${rounds[rounds.length >> 1].toFixed(1)}, p90 ${rounds[Math.floor(rounds.length * 0.9)].toFixed(1)}, over 20 in ${((over / rounds.length) * 100).toFixed(1)}% of games`);
+  const seats = Object.values(s.seats).reduce((a, b) => a + b, 0);
+  console.log(`moonrise in ${((s.moonGames / rounds.length) * 100).toFixed(1)}% of games · ${(s.extraActions / seats).toFixed(2)} stardust actions per seat`);
   for (const [f, rate] of Object.entries(winRates(s))) {
     console.log(`  ${f.padEnd(8)} won ${String(s.wins[f] || 0).padStart(4)} of ${String(s.seats[f]).padStart(4)} seats  ${(rate * 100).toFixed(1)}%`);
   }

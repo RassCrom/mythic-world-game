@@ -135,14 +135,11 @@ for (const [id, name, color, flavor] of BASIC_UNICORNS) {
 
 def({
   id: 'm_battering', name: 'Battering Wyrm', type: 'magical', faction: 'dragon', qty: 1, color: '#8e6f3e',
-  text: 'At the start of your turn, you may DESTROY a creature. If you do, skip straight to your End phase.',
+  // Once on arrival, never every turn: a repeating destroy was on the table in
+  // most games that ran past 20 rounds.
+  text: 'When this card enters your stable, you may DESTROY a creature in another player’s stable.',
   flavor: 'Knocks first. Never waits to be let in.',
-  onTurnStart: {
-    steps: [
-      { do: 'destroy', chooser: 'owner', filter: { kind: 'creature', zone: 'any' }, optional: true, saveDone: 'hit' },
-      { do: 'ifVar', var: 'hit', then: [{ do: 'skipToEnd' }] },
-    ],
-  },
+  onEnter: [{ do: 'destroy', chooser: 'owner', filter: { kind: 'creature', zone: 'others' }, optional: true }],
 });
 
 def({

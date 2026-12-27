@@ -168,6 +168,13 @@ export const sfx = {
       tone(f, { type: 'triangle', d: 0.5, peak: 0.14, delay: i * 0.12 }));
     noiseBurst({ freq: 3000, q: 1.5, d: 0.8, peak: 0.06, delay: 0.5, slide: -2000 });
   },
+  moon() {
+    [262, 392, 523].forEach((f, i) => tone(f, { type: 'sine', a: 0.12, d: 1.1, peak: 0.1, delay: i * 0.18 }));
+    noiseBurst({ freq: 2600, q: 2, a: 0.3, d: 1.2, peak: 0.03, slide: 900 });
+  },
+  stardust() {
+    [1175, 1568, 2093].forEach((f, i) => tone(f, { type: 'sine', d: 0.22, peak: 0.06, delay: i * 0.06 }));
+  },
   error() { tone(180, { type: 'square', d: 0.15, peak: 0.08 }); },
 };
 
@@ -180,6 +187,8 @@ const LOG_SOUNDS = {
   magic: sfx.magic,
   shuffle: sfx.shuffle,
   win: sfx.win,
+  moon: sfx.moon,
+  stardust: sfx.stardust,
 };
 
 // Map server log `sound` tags to cues.

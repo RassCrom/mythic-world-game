@@ -40,6 +40,7 @@ export default function Home({ onCreate, onJoin, onQuickGame, inviteCode = '', b
   return (
     <main className="home" style={{ '--home-hero': 'url("/hero-dragons-vs-unicorns.webp")' }}>
       <SceneVideo sources={HOLLOW_VIDEO} poster={HOLLOW_POSTER.large} posterSmall={HOLLOW_POSTER.small} />
+      <div className="moon-sky" aria-hidden="true"><span className="moon-disc" /></div>
       <div className="home-card">
         <LanguageSwitcher />
         <h1 className="title">

@@ -6,7 +6,7 @@
 
 import {
   createGame, addPlayer, markDisconnected, markConnected,
-  startGame, restartGame, playCard, drawAction, passWindow, choose,
+  startGame, restartGame, playCard, drawAction, passWindow, choose, offerCard, spendStardust,
   forceChoice, forcePass, forceEndTurn, expireTurn, viewFor, addLog,
   addBotPlayer, removeBotPlayer, botWaitingId, setFaction, setSettings,
   isReadableSave,
@@ -156,6 +156,8 @@ export class GameRoom {
       case 'restart': return restartGame(g, pid);
       case 'play': return playCard(g, pid, String(msg.iid), msg.targetPlayerId ? String(msg.targetPlayerId) : undefined);
       case 'drawAction': return drawAction(g, pid);
+      case 'offer': return offerCard(g, pid, String(msg.iid));
+      case 'spendStardust': return spendStardust(g, pid);
       case 'pass': return passWindow(g, pid);
       case 'choose': return choose(g, pid, msg.value === null ? null : msg.value);
       case 'addBot': return addBotPlayer(g, pid, String(msg.difficulty || 'medium'), msg.faction ? String(msg.faction) : undefined);

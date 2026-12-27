@@ -19,6 +19,21 @@ export const TURN_TIME_MS = 60_000;
 // table's own card-frame capacity before it starts scrolling).
 export const STABLE_CAP = 15;
 
+// Moonrise: from this round on, the creature goal falls by one every
+// MOON_STEP rounds until it reaches MOON_FLOOR. A round is one turn per seat.
+// It is a pure function of turnSeq, so saved rooms need no migration.
+export const MOON_ROUND = 10;
+export const MOON_STEP = 2;
+export const MOON_FLOOR = 4;
+
+// Stardust: once per turn a keeper may discard a card for one; a full pouch
+// buys an extra action.
+export const STARDUST_MAX = 3;
+export const STARDUST_COST = 3;
+// Everyone but the starting keeper begins with this much, which cancels the
+// edge that extra actions would otherwise give to going first.
+export const STARDUST_HEAD_START = 1;
+
 // Bumped whenever saved games stop being readable by this engine. Rooms stored
 // under an older schema are discarded on load rather than migrated: the Deck
 // Duel model (schema 1) kept per-faction draw piles and card ids like
@@ -397,7 +412,34 @@ export function creatureCount(g, pid) {
 }
 export const dragonCount = creatureCount;
 
-export function winThreshold(g) { return g.players.length >= 6 ? 6 : 7; }
+function baseGoal(g) { return g.players.length >= 6 ? 6 : 7; }
+
+export function currentRound(g) {
+  return Math.floor(((g.turnSeq || 0) - 1) / Math.max(1, g.players.length)) + 1;
+}
+
+function goalAtRound(g, round) {
+  const drops = round < MOON_ROUND ? 0 : 1 + Math.floor((round - MOON_ROUND) / MOON_STEP);
+  return Math.max(MOON_FLOOR, baseGoal(g) - drops);
+}
+
+export function winThreshold(g) { return goalAtRound(g, currentRound(g)); }
+
+// What the table needs to announce the next drop before it happens.
+function moonView(g) {
+  const round = Math.max(1, currentRound(g));
+  const goal = goalAtRound(g, round);
+  const next = round < MOON_ROUND
+    ? MOON_ROUND
+    : MOON_ROUND + (Math.floor((round - MOON_ROUND) / MOON_STEP) + 1) * MOON_STEP;
+  const more = goal > MOON_FLOOR;
+  return {
+    round,
+    risen: round >= MOON_ROUND,
+    nextDropIn: more ? next - round : null,
+    nextGoal: more ? goal - 1 : null,
+  };
+}
 
 function checkWin(g) {
   if (g.status !== 'playing') return;
@@ -616,10 +658,19 @@ function removeFromStable(g, iid, reason, byPid) {
 function moveBetweenStables(g, iid, toPid, opts = {}) {
   const from = stableOwner(g, iid);
   if (!from) return false;
+  const wasLoyal = isLoyal(g, iid);
   removeFromStable(g, iid, 'move');
   enterStable(g, iid, toPid, opts);
+  const now = stableOwner(g, iid);
+  if (!wasLoyal && now && defOf(g, iid).type === 'magical' && isLoyal(g, iid)) {
+    addLog(g, `${cardName(g, iid)} woke up in ${now.name}'s stable.`, undefined, wokenFx(g, iid));
+  }
   return true;
 }
+
+// Log entries can name one of the table's big moments, so the client shows it
+// without having to read the sentence.
+function wokenFx(g, iid) { return { fx: 'woken', fxCard: g.inst[iid] }; }
 
 // Faction passives, each once per turn:
 //   Ember (dragons):   destroying another player's card draws a card.
@@ -881,7 +932,7 @@ function execStep(g, frame, step, choice) {
       }
       if (choice === null) return 'done';
       g.tamed[choice] = true;
-      addLog(g, `${cardName(g, choice)} was tamed — it is now loyal to ${byId(g, chooser).name}.`, 'enter');
+      addLog(g, `${cardName(g, choice)} was tamed — it is now loyal to ${byId(g, chooser).name}.`, 'enter', wokenFx(g, choice));
       // A newly loyal Magical creature wakes up: its entrance ability fires.
       const d = defOf(g, choice);
       if (d.onEnter && abilitiesActive(g, choice)) {
@@ -1566,7 +1617,7 @@ function resolveChain(g) {
   const p = byId(g, base.playerId);
   if (base.negated) {
     toDiscard(g, base.iid);
-    addLog(g, `${d.name} was STOPPED and discarded!`, 'roar');
+    addLog(g, `${d.name} was STOPPED and discarded!`, 'roar', { fx: 'stopped', fxCard: d.id });
     return;
   }
   if (d.type === 'basic' || d.type === 'magical') {
@@ -1605,6 +1656,21 @@ function initTurn(g, idx) {
   };
   const p = g.players[idx];
   addLog(g, `— ${p.name}'s turn —`, 'turn');
+  moonTick(g);
+}
+
+// The first turn of a round is when the goal can fall. A keeper who already
+// meets the new goal wins on the spot, in turn order from whoever is up.
+function moonTick(g) {
+  if ((g.turnSeq - 1) % g.players.length !== 0) return;
+  const round = currentRound(g);
+  const goal = goalAtRound(g, round);
+  if (round === MOON_ROUND - 1) addLog(g, 'The sky darkens. The moon rises next round.', 'moon');
+  if (goal === goalAtRound(g, round - 1)) return;
+  addLog(g, round === MOON_ROUND
+    ? `The moon rises over the Hollow. The goal falls to ${goal} creatures.`
+    : `The moon climbs higher. The goal falls to ${goal} creatures.`, 'moon', { fx: 'moon', goal });
+  checkWin(g);
 }
 
 function buildStartQueue(g) {
@@ -1825,6 +1891,8 @@ export function startGame(g, pid) {
     p.sparkleTurn = 0;
     p.cudTurn = 0;
     p.emberTurn = 0;
+    p.stardust = 0;
+    p.offerTurn = 0;
     const baby = takeBabyFromNest(g, p.faction);
     p.stable.push(baby);
   }
@@ -1836,7 +1904,9 @@ export function startGame(g, pid) {
     .map(([f, n]) => `${n} ${FACTIONS[f].creature} keeper${n === 1 ? '' : 's'}`)
     .join(' vs ');
   addLog(g, `The game begins! ${tally}. Each player starts with a Baby and ${START_HAND} cards. First to ${winThreshold(g)} creatures wins${g.settings.factionWar ? ' — for their whole faction' : ''}.`, 'play');
-  initTurn(g, Math.floor(Math.random() * g.players.length));
+  const starter = Math.floor(Math.random() * g.players.length);
+  g.players.forEach((p, i) => { if (i !== starter) p.stardust = STARDUST_HEAD_START; });
+  initTurn(g, starter);
   pump(g);
   return {};
 }
@@ -1956,6 +2026,43 @@ export function drawAction(g, pid) {
   g.turn.actions--;
   drawCards(g, pid, 1);
   pump(g);
+  return {};
+}
+
+function canOffer(g, p) {
+  return canPlayNow(g, p.id) && p.hand.length > 0 &&
+    p.offerTurn !== g.turnSeq && (p.stardust || 0) < STARDUST_MAX;
+}
+
+function canSpendStardust(g, p) {
+  return canPlayNow(g, p.id) && (p.stardust || 0) >= STARDUST_COST;
+}
+
+// An offering is a price, not a discard effect, so it never triggers Cud:
+// otherwise every Llama would get a free card each turn.
+export function offerCard(g, pid, iid) {
+  const p = byId(g, pid);
+  if (!p) return { error: 'Unknown player.' };
+  if (!canPlayNow(g, pid)) return { error: 'You cannot offer a card right now.' };
+  if (!p.hand.includes(iid)) return { error: 'That card is not in your hand.' };
+  if (p.offerTurn === g.turnSeq) return { error: 'You already offered a card this turn.' };
+  if ((p.stardust || 0) >= STARDUST_MAX) return { error: 'Your stardust pouch is full.' };
+  p.hand = p.hand.filter((x) => x !== iid);
+  toDiscard(g, iid);
+  p.offerTurn = g.turnSeq;
+  p.stardust = (p.stardust || 0) + 1;
+  addLog(g, `${p.name} offered ${cardName(g, iid)} for stardust.`, 'stardust');
+  return {};
+}
+
+export function spendStardust(g, pid) {
+  const p = byId(g, pid);
+  if (!p) return { error: 'Unknown player.' };
+  if (!canPlayNow(g, pid)) return { error: 'You cannot use stardust right now.' };
+  if ((p.stardust || 0) < STARDUST_COST) return { error: 'Not enough stardust.' };
+  p.stardust -= STARDUST_COST;
+  g.turn.actions++;
+  addLog(g, `${p.name} spent stardust for an extra action.`, 'stardust');
   return {};
 }
 
@@ -2091,6 +2198,7 @@ export function viewFor(g, pid) {
     difficulty: p.isBot ? p.difficulty : undefined,
     isHost: p.id === g.hostId,
     handCount: p.hand.length,
+    stardust: p.stardust || 0,
     creatures: g.status !== 'lobby' ? creatureCount(g, p.id) : 0,
     mods: g.status === 'playing' ? [...playerMods(g, p.id)] : [],
     stable: p.stable.map((iid) => {
@@ -2177,7 +2285,12 @@ export function viewFor(g, pid) {
     prompt,
     playable,
     canDraw,
+    canOffer: !!me && canOffer(g, me),
+    canSpendStardust: !!me && canSpendStardust(g, me),
+    stardust: { max: STARDUST_MAX, cost: STARDUST_COST },
     winThreshold: winThreshold(g),
+    moonRule: { round: MOON_ROUND, step: MOON_STEP },
+    moon: g.status === 'lobby' ? null : moonView(g),
     // The viewer's own pile: in faction mode each pile keeps its own count.
     reshuffles: factionDecks(g) && me ? (g.pileReshuffles?.[me.faction] || 0) : g.reshuffles,
     settings: { factionWar: !!g.settings?.factionWar, deckMode: g.settings?.deckMode || DEFAULT_DECK_MODE },

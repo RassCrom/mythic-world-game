@@ -1,0 +1,66 @@
+/* The one set of colours, type and depth for every screen.
+
+   Night indigo carries the surfaces and moonlight carries the text. Gold is
+   spent on a single meaning, "you can act on this", so nothing decorative uses
+   it. Faction colours belong to card rims and portraits. */
+:root {
+  /* night */
+  --bg: #0c0a24;
+  --bg-raise: #14113a;
+  --surface: #1b184b;
+  --surface-2: #27236a;
+  --surface-glass: rgba(20, 17, 60, .78);
+  --scrim: rgba(7, 5, 26, .72);
+  --line: rgba(186, 198, 255, .16);
+  --line-strong: rgba(186, 198, 255, .34);
+
+  /* moonlight */
+  --moon: #dde5ff;
+  --text: #f0f2ff;
+  --text-dim: #c0c5ec;
+  --text-faint: #979dcf;
+
+  /* meaning */
+  --gold: #ffd166;
+  --gold-deep: #f0a63c;
+  --gold-ink: #2b1a04;
+  --gold-glow: rgba(255, 209, 102, .5);
+  --teal: #6ee7d3;
+  --danger: #ff6b8a;
+  --ok: #8fe3a1;
+
+  /* factions */
+  --dragon: #ff8a4c;
+  --dragon-deep: #b8401a;
+  --dragon-soft: rgba(255, 138, 76, .18);
+  --unicorn: #ff7ac8;
+  --unicorn-deep: #a8308a;
+  --unicorn-soft: rgba(255, 122, 200, .18);
+  --llama: #62c6ff;
+  --llama-deep: #1f6fa8;
+  --llama-soft: rgba(98, 198, 255, .18);
+  --neutral: #a6b8ff;
+
+  /* type: nothing on the table is smaller than --fs-label */
+  --font-display: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+  --font-body: 'Nunito', system-ui, sans-serif;
+  --fs-label: 12px;
+  --fs-hint: 14px;
+  --fs-title: 18px;
+
+  /* shape and depth */
+  --r-sm: 10px;
+  --r-md: 14px;
+  --r-lg: 22px;
+  --shadow-1: 0 5px 16px rgba(5, 3, 24, .5);
+  --shadow-2: 0 22px 70px rgba(5, 3, 24, .66);
+  --scroll-track: rgba(14, 11, 44, .84);
+  --scroll-thumb: #45408c;
+  --scroll-thumb-hover: #6a64c4;
+
+  --z-table: 1;
+  --z-drawer: 40;
+  --z-banner: 60;
+  --z-modal: 100;
+  --z-toast: 1000;
+}

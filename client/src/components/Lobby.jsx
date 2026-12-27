@@ -6,6 +6,7 @@ import { FactionGlyph } from './CardView.jsx';
 import { FACTION_LORE } from '../../../shared/lore.js';
 import { FactionLoreCard } from './LorePanel.jsx';
 import SceneVideo from './SceneVideo.jsx';
+import { MoonGlyph, StarGlyph } from './game/glyphs.jsx';
 import { HOLLOW_POSTER, HOLLOW_VIDEO } from '../preferences.js';
 
 // How many cards each faction brings to its own draw pile (faction decks).
@@ -52,7 +53,9 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
   return (
     <main className="lobby">
       <SceneVideo sources={HOLLOW_VIDEO} poster={HOLLOW_POSTER.large} posterSmall={HOLLOW_POSTER.small} />
+      <div className="moon-sky" aria-hidden="true"><span className="moon-disc" /></div>
       <div className="lobby-card">
+        <div className="lobby-choose">
         <h1 className="lobby-title">{t('The Roost')}</h1>
         <p className="lobby-sub">{t('Pick a side, gather your players, then let the sparks fly.')}</p>
 
@@ -80,13 +83,12 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
                 onClick={() => pickFaction(id)}
                 aria-pressed={active}
                 disabled={full}
-                title={full ? t('Full — a faction deck feeds at most {count} keepers', { count: MAX_KEEPERS_PER_FACTION }) : undefined}
+                title={full ? t('Full — a faction deck feeds at most {count} keepers', { count: MAX_KEEPERS_PER_FACTION }) : t(f.blurb)}
               >
                 <span className="faction-emblem"><FactionGlyph faction={id} /></span>
                 <span className="faction-copy">
                   <strong>{t(f.name)}</strong>
                   <span className="faction-motto">“{t(FACTION_LORE[id].motto)}”</span>
-                  <small>{t(f.blurb)}</small>
                   <em>{t(f.passiveName)}: {t(f.passive)}</em>
                 </span>
                 <span className="faction-count">{deckMode === 'faction' ? `${counts[id]}/${MAX_KEEPERS_PER_FACTION}` : counts[id]}</span>
@@ -118,6 +120,13 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
           </details>
         )}
 
+        {view.moonRule && <ul className="lobby-nights" aria-label={t('Table rules')}>
+          <li><MoonGlyph lit={0.4} /><span><b>{t('Moonrise')}</b> {t('From round {round} the goal drops by one creature every {step} rounds.', { round: view.moonRule.round, step: view.moonRule.step })}</span></li>
+          <li><StarGlyph /><span><b>{t('Stardust')}</b> {t('Once a turn, discard a card for 1 stardust. {cost} stardust buys an extra action.', { cost: view.stardust.cost })}</span></li>
+        </ul>}
+        </div>
+
+        <div className="lobby-party">
         <ul className="lobby-players" aria-label={t('Players in the room')}>
           {view.players.map((p) => (
             <li key={p.id} className={`${p.connected ? '' : 'player-away'} row-${p.faction}`}>
@@ -222,6 +231,7 @@ export default function Lobby({ view, send, onLeave, showToast, onBrowseDeck }) 
         )}
 
         <button className="btn btn-ghost" onClick={onLeave}>{t('Leave room')}</button>
+        </div>
       </div>
     </main>
   );

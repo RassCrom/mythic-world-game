@@ -268,7 +268,13 @@ as a build-time environment variable there.
   actions) → End phase (discard down to 7).
 - **Win:** 7 creatures in your stable (2–5 players) or 6 (6–8 players).
   Toad-cursed creatures don't count. If the deck empties, the discard pile is
-  reshuffled in; the second time that happens, most dragons wins immediately.
+  reshuffled in; the second time that happens, most creatures wins immediately.
+- **Moonrise:** from round 10 the goal drops by one creature, and by one more
+  every two rounds after that, never below 4. The moon badge at the top of the
+  table counts down to the next drop.
+- **Stardust:** once per turn, during your action phase, you may discard a card
+  for 1 stardust (it does not use your action). You can hold 3, and 3 stardust
+  buy one extra action. Everyone except the starting player begins with 1.
 - **Instants:** when any card is played, every other player holding an
   Instant gets a response window ("Roar"). Roars can Roar each other; the
   chain resolves top-down and stopped cards go to the discard pile.

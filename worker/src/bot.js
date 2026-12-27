@@ -5,6 +5,7 @@
 //
 // decideBotAction(view, difficulty) returns a client-style intent message:
 //   { type:'play', iid, targetPlayerId? } | { type:'drawAction' }
+//   | { type:'offer', iid } | { type:'spendStardust' }
 //   | { type:'pass' } | { type:'choose', value }
 
 import { DEFS } from '../../shared/cards.js';
@@ -232,15 +233,39 @@ function legalTargetsFor(view, defId) {
     .filter((p) => !def.requiresBasic || p.stable.some((c) => DEFS[c.defId].type === 'basic'));
 }
 
+// Offer the card that would do least for us this turn. Creatures win games and
+// instants save them, so those are never offered; a useful attack or upgrade
+// goes only when the hand is so full that something has to.
+function decideStardust(view, difficulty, options) {
+  const myHand = view.hands[view.you] || [];
+
+  if (view.canOffer && myHand.length >= 4 && !(difficulty === 'easy' && chance(0.6))) {
+    const scoreOf = (iid) => options.find((o) => o.iid === iid)?.score ?? 0;
+    const spare = myHand
+      .filter((c) => !['instant', 'basic', 'magical'].includes(DEFS[c.defId].type))
+      .map((c) => ({ iid: c.iid, score: scoreOf(c.iid) }))
+      .filter((c) => c.score < (myHand.length > 6 ? 5 : 2.9))
+      .sort((x, y) => x.score - y.score);
+    if (spare.length) return { type: 'offer', iid: spare[0].iid };
+  }
+
+  // Two good plays in one turn are worth the pouch; a second weak one is not.
+  if (view.canSpendStardust && options.filter((o) => !o.draw && o.score >= 3).length >= 2) {
+    return { type: 'spendStardust' };
+  }
+  return null;
+}
+
 function decideTurn(view, difficulty) {
   const myHand = view.hands[view.you] || [];
   const playable = view.playable || [];
   const self = me(view);
   const lead = leader(view);
 
-  if (!playable.length) return { type: 'drawAction' };
-
   if (difficulty === 'easy') {
+    const stardust = decideStardust(view, difficulty, playable.map((iid) => ({ iid, score: 3 })));
+    if (stardust) return stardust;
+    if (!playable.length) return { type: 'drawAction' };
     if (chance(0.25)) return { type: 'drawAction' };
     const iid = rand(playable);
     return withTarget(view, iid, () => rand(legalTargetsFor(view, handDef(myHand, iid))));
@@ -296,6 +321,10 @@ function decideTurn(view, difficulty) {
     if (difficulty === 'medium') score += (Math.random() - 0.5) * 2.5;
     options.push({ iid, score, target });
   }
+
+  const stardust = decideStardust(view, difficulty, options);
+  if (stardust) return stardust;
+  if (!options.length) return { type: 'drawAction' };
 
   const drawScore = difficulty === 'medium' ? 2.4 + (Math.random() - 0.5) : myHand.length <= 2 ? 3.2 : 2.2;
   options.push({ draw: true, score: drawScore });

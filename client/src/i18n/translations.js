@@ -4,6 +4,56 @@ import { RU_LORE } from './ru-lore.js';
 
 // English copy is used as the key and therefore remains the automatic fallback.
 export const RU = {
+  // The moonlit table: moonrise, stardust, targets
+  'Tame a wild creature in your stable': 'Приручите дикое существо в своём логове',
+  'Swap which creature of yours?': 'Какое своё существо обменять?',
+  'Bring a Baby from the Nest into your stable?': 'Взять малыша из Гнезда в своё логово?',
+  'Sacrifice all other creatures in your stable? Destroy 2 cards for each one sacrificed.': 'Пожертвовать всеми остальными существами в вашем логове? За каждое уничтожьте 2 карты.',
+  '{count}/2 reshuffles': 'замешан {count}/2',
+  'Cancel': 'Отмена',
+  'Stopped!': 'Остановлено!',
+  'Awakened!': 'Пробуждение!',
+  'Moonrise': 'Восход луны',
+  'The goal is now {goal} creatures': 'Теперь цель — существ: {goal}',
+  'Stardust': 'Звёздная пыль',
+  'Stardust: {count}': 'Звёздная пыль: {count}',
+  'Stardust: {count} of {max}': 'Звёздная пыль: {count} из {max}',
+  'Away': 'Не в сети',
+  'Stop it with a glowing {shout} card, or Pass.': 'Остановите её светящейся картой «{shout}» или скажите «Пас».',
+  'Your choice': 'Ваш выбор',
+  'Pick a glowing stable.': 'Выберите светящееся логово.',
+  'Offer a card': 'Отдать карту',
+  'Offer': 'Отдать',
+  'Pick a card to discard for 1 stardust. It does not use your action.': 'Выберите карту: сбросьте её за 1 звёздную пыль. Действие не тратится.',
+  'Play a glowing card, or Draw one and end your turn.': 'Сыграйте светящуюся карту или доберите одну и завершите ход.',
+  'Play a glowing card, or Draw one for an action.': 'Сыграйте светящуюся карту или доберите одну за действие.',
+  'Pass': 'Пас',
+  'let it happen': 'пропустить',
+  'Draw a card for one action': 'Добрать карту за одно действие',
+  'and end turn': 'и конец хода',
+  'for 1 action': 'за 1 действие',
+  'seconds': 'секунд',
+  '{seconds} s left': 'Осталось {seconds} с',
+  'Once a turn, discard a card for 1 stardust. {cost} stardust buys an extra action.': 'Раз в ход сбросьте карту и получите 1 звёздную пыль. За {cost} пыли — ещё одно действие.',
+  'Spend {cost} for an extra action': 'Ещё действие за {cost}',
+  'Round {round}': 'Раунд {round}',
+  '{goal} next round': '{goal} — в след. раунде',
+  '{goal} in {count} rounds': '{goal} — через {count} раунда',
+  'Moonrise next round': 'Луна взойдёт в след. раунде',
+  'Moonrise in {count} rounds': 'Луна через {count} раунда',
+  'Round {round}. The goal is {goal} creatures and will not fall further.': 'Раунд {round}. Цель — существ: {goal}. Ниже она не опустится.',
+  'Round {round}. The goal is {goal} creatures. It falls to {next} in {count} rounds.': 'Раунд {round}. Цель — существ: {goal}. До снижения к {next} осталось раундов: {count}.',
+  'Goal {goal}': 'Цель {goal}',
+  'Tools': 'Инструменты',
+  'Filter cards by faction': 'Фильтр карт по фракции',
+  'From round {round} the goal drops by one creature every {step} rounds.': 'С раунда {round} цель снижается на одно существо каждые {step} раунда.',
+  'You cannot offer a card right now.': 'Сейчас нельзя отдать карту.',
+  'You already offered a card this turn.': 'Вы уже отдали карту в этом ходу.',
+  'Your stardust pouch is full.': 'Мешочек со звёздной пылью полон.',
+  'You cannot use stardust right now.': 'Сейчас нельзя использовать звёздную пыль.',
+  'Not enough stardust.': 'Не хватает звёздной пыли.',
+  'The sky darkens. The moon rises next round.': 'Небо темнеет. Луна взойдёт в следующем раунде.',
+
   'Mythic World': 'Мифический мир',
   'vs': 'против',
   'Pledge to a faction, build a stable of 7 creatures, and stop your friends from doing the same.': 'Выберите фракцию, соберите логово из 7 существ и не дайте друзьям сделать то же самое.',
@@ -445,13 +495,49 @@ function russianGameTerm(term) {
     'Basic Dragon': 'Обычного дракона',
     Upgrade: 'Улучшение',
     Downgrade: 'Ухудшение',
+    creature: 'существо',
+    'wild creature': 'дикое существо',
     'Upgrade or Downgrade': 'Улучшение или Ухудшение',
     card: 'карту',
   }[term] || term;
 }
 
+// "2 Dragon keepers vs 1 Llama keeper" → "Драконы: 2, Ламы: 1"
+function russianSides(sides) {
+  const names = { Dragon: 'Драконы', Unicorn: 'Единороги', Llama: 'Ламы' };
+  return sides.split(' vs ').map((side) => {
+    const [, count, faction] = side.match(/^(\d+) (\w+) keepers?$/) || [];
+    return faction ? `${names[faction] || faction}: ${count}` : side;
+  }).join(', ');
+}
+
 export function translateDynamicRussian(input) {
   const rules = [
+    [/^(.+) joined the room and pledged to the (.+)\.$/, (name, faction) => `${name} входит в комнату. Фракция: ${RU[faction] || faction}.`],
+    [/^The game begins! (.+)\. Each player starts with a Baby and (\d+) cards\. First to (\d+) creatures wins\.$/, (sides, hand, goal) => `Игра начинается! ${russianSides(sides)}. У каждого малыш и карт: ${hand}. Побеждает тот, кто первым соберёт существ: ${goal}.`],
+    [/^(.+) gathered (\d+) creatures and wins!$/, (name, count) => `${name} собирает существ: ${count} — и побеждает!`],
+    [/^Ember: (.+) draws a card from the ashes\.$/, (name) => `Уголёк: ${name} берёт карту из пепла.`],
+    [/^Sparkle: (.+) draws a card in consolation\.$/, (name) => `Искорка: ${name} берёт карту в утешение.`],
+    [/^Cud: (.+) chews it over and draws a card\.$/, (name) => `Жвачка: ${name} пережёвывает потерю и берёт карту.`],
+    [/^(.+) dozes through their Draw phase \((.+)\)\.$/, (name, card) => `${name} пропускает фазу Добора («${russianCardName(card)}»).`],
+    [/^(.+) flutters out of reach and returns to (.+)'s hand!$/, (card, name) => `Карта «${russianCardName(card)}» ускользает и возвращается в руку игрока ${name}!`],
+    [/^(.+) was returned to (.+)'s stable\.$/, (card, name) => `Карта «${russianCardName(card)}» возвращена в логово игрока ${name}.`],
+    [/^(.+) discarded (.+) — (.+) is saved!$/, (name, discarded, saved) => `${name} сбрасывает карту «${russianCardName(discarded)}» — карта «${russianCardName(saved)}» спасена!`],
+    [/^(.+) took the blow — (.+) survives!$/, (guard, card) => `Карта «${russianCardName(guard)}» принимает удар — карта «${russianCardName(card)}» спасена!`],
+    [/^Bring a Baby from the Nest into your stable\? \((\d+)\/(\d+) taken\)$/, (n, max) => `Взять малыша из Гнезда в своё логово? (взято ${n} из ${max})`],
+    [/^Draw a card with (.+)\? \(You will then discard a card\.\)$/, (card) => `Взять карту с помощью «${russianCardName(card)}»? (Затем сбросьте карту.)`],
+    [/^Draw an extra card with (.+)\?$/, (card) => `Взять ещё одну карту с помощью «${russianCardName(card)}»?`],
+    [/^Swap (.+) with which creature\?$/, (card) => `С каким существом обменять карту «${russianCardName(card)}»?`],
+    [/^Move which (.+)\?$/, (what) => `Какую карту переместить: ${russianGameTerm(what)}?`],
+    [/^Sacrifice (.+) to destroy a (?:Dragon|creature)\?$/, (card) => `Пожертвовать картой «${russianCardName(card)}», чтобы уничтожить существо?`],
+    [/^Sacrifice (.+) to save (.+)\?$/, (guard, card) => `Пожертвовать картой «${russianCardName(guard)}», чтобы спасти карту «${russianCardName(card)}»?`],
+    [/^The moon rises over the Hollow\. The goal falls to (\d+) creatures\.$/, (goal) => `Луна восходит над Лощиной. Цель снижается, существ: ${goal}.`],
+    [/^The moon climbs higher\. The goal falls to (\d+) creatures\.$/, (goal) => `Луна поднимается выше. Цель снижается, существ: ${goal}.`],
+    [/^(.+) offered (.+) for stardust\.$/, (name, card) => `${name} отдаёт карту «${russianCardName(card)}» за звёздную пыль.`],
+    [/^(.+) spent stardust for an extra action\.$/, (name) => `${name} тратит звёздную пыль на ещё одно действие.`],
+    [/^(.+) woke up in (.+)'s stable\.$/, (card, name) => `Карта «${russianCardName(card)}» пробуждается в логове игрока ${name}.`],
+    [/^(.+) was STOPPED and discarded!$/, (card) => `Карта «${russianCardName(card)}» ОСТАНОВЛЕНА и отправлена в сброс!`],
+    [/^(.+) was tamed — it is now loyal to (.+)\.$/, (card, name) => `Карта «${russianCardName(card)}» приручена — теперь она верна игроку ${name}.`],
     [/^Pick exactly (\d+) cards?\.$/, (n) => `Выберите ровно ${n} карт(ы).`],
     [/^Room (.+) was not found\.$/, (code) => `Комната ${code} не найдена.`],
     [/^(.+) already has (.+)\.$/, (name, card) => `У игрока ${name} уже есть карта «${russianCardName(card)}».`],

@@ -59,27 +59,34 @@ export function CardCursorPopup({ preview }) {
   );
 }
 
-export function PlayedCardFlash({ play }) {
+// The four moments worth stopping for: a card stopped, a creature waking, the
+// moon rising and (in the results window) a win. Ordinary plays never get this.
+export function BigMoment({ moment }) {
   const { t, card } = useI18n();
-  if (!play || !DEFS[play.defId]) return null;
-  const def = card(play.defId);
+  if (!moment) return null;
+  const name = moment.fxCard && DEFS[moment.fxCard] ? card(moment.fxCard).name : null;
+  const words = {
+    stopped: [t('Stopped!'), name],
+    woken: [t('Awakened!'), name],
+    moon: [t('Moonrise'), t('The goal is now {goal} creatures', { goal: moment.goal })],
+  }[moment.fx];
+  if (!words) return null;
   return (
-    <div key={play.n} className="played-card-flash" role="status" aria-live="polite">
-      <div className="played-card-flash-content">
-        <span>{t('{name} played', { name: play.playerName })}</span>
-        <CardView defId={play.defId} />
-        <strong>{def.name}</strong>
-        {play.targetName && <small>{t("on {name}'s stable", { name: play.targetName })}</small>}
-      </div>
+    <div key={moment.n} className={`moment moment-${moment.fx}`} role="status">
+      {moment.fx === 'moon'
+        ? <span className="moment-moon" aria-hidden="true" />
+        : <span className="moment-card" aria-hidden="true"><CardView defId={moment.fxCard} small /></span>}
+      <strong>{words[0]}</strong>
+      {words[1] && <em>{words[1]}</em>}
     </div>
   );
 }
 
-export function Modal({ title, children, onClose, wide }) {
+export function Modal({ title, children, onClose, wide, className = '' }) {
   const { t } = useI18n();
   return (
     <div className="modal-scrim" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className={`modal ${wide ? 'modal-wide' : ''}`} onClick={(event) => event.stopPropagation()}>
+      <div className={`modal ${wide ? 'modal-wide' : ''} ${className}`} onClick={(event) => event.stopPropagation()}>
         <div className="modal-head">
           <h2>{title}</h2>
           {onClose && (

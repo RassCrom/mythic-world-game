@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { DEFS, FACTIONS, SUB_LABEL } from '../../../shared/cards.js';
+import { softHyphens } from '../i18n/hyphens.js';
 import { useI18n } from '../i18n/index.jsx';
 
 export const TYPE_LABEL = {
@@ -290,7 +291,7 @@ export default function CardView({
         </div>
       )}
       <header className="card-head">
-        <span className="card-name">{def.name}</span>
+        <span className="card-name">{softHyphens(def.name)}</span>
       </header>
 
       {primaryAction && (

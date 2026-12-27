@@ -19,6 +19,16 @@ import {
   isReadableSave,
   SCHEMA,
   viewFor,
+  winThreshold,
+  currentRound,
+  offerCard,
+  spendStardust,
+  MOON_ROUND,
+  MOON_STEP,
+  MOON_FLOOR,
+  STARDUST_MAX,
+  STARDUST_COST,
+  STARDUST_HEAD_START,
 } from './engine.js';
 
 // Card-rule tests reach into one mixed pile for whichever card they need, so
@@ -1081,4 +1091,173 @@ test('faction decks: at most three keepers per faction', () => {
   assert.deepEqual(setFaction(game, ids[2], 'llama'), {});
   assert.deepEqual(setSettings(game, host, { deckMode: 'faction' }), {});
   assert.deepEqual(startGame(game, host), {});
+});
+
+/* ---------------- Battering Wyrm, Moonrise and Stardust ---------------- */
+
+// Put the game at the start of a given round without playing it out.
+function jumpToRound(game, round) {
+  game.turnSeq = (round - 1) * game.players.length;
+}
+
+test('Battering Wyrm destroys one rival creature on arrival and nothing on later turns', () => {
+  const { game, first, second } = startedGame();
+  assert.equal(DEFS.m_battering.onTurnStart, undefined, 'no repeating ability');
+  const victim = game.players.find((p) => p.id === second).stable[0];
+  const wyrm = putInActiveHand(game, 'm_battering');
+  assert.deepEqual(playCard(game, first, wyrm), {});
+  passAllResponses(game);
+  assert.equal(game.prompt.kind, 'pickCard');
+  assert.equal(game.prompt.canSkip, true);
+  assert.deepEqual(game.prompt.candidates, [victim], 'only rival creatures are offered');
+  assert.deepEqual(choose(game, first, victim), {});
+  assert.equal(game.players.find((p) => p.id === second).stable.length, 0);
+});
+
+test('Moonrise: the goal holds until the moon rises, then falls step by step to the floor', () => {
+  const { game } = startedGame();
+  jumpToRound(game, MOON_ROUND);
+  assert.equal(winThreshold(game), 7, 'the round before the moon still asks for 7');
+  game.turnSeq += 1;
+  assert.equal(currentRound(game), MOON_ROUND);
+  assert.equal(winThreshold(game), 6);
+  jumpToRound(game, MOON_ROUND + MOON_STEP);
+  game.turnSeq += 1;
+  assert.equal(winThreshold(game), 5);
+  jumpToRound(game, MOON_ROUND + 40);
+  assert.equal(winThreshold(game), MOON_FLOOR);
+});
+
+test('Moonrise: a falling goal crowns exactly one keeper, in turn order from whoever is up', () => {
+  const { game, first, second } = startedGame();
+  const spare = (n) => game.deck.filter((iid) => DEFS[game.inst[iid]].type === 'basic').slice(0, n);
+  for (const pid of [first, second]) {
+    const five = spare(5);
+    game.deck = game.deck.filter((iid) => !five.includes(iid));
+    game.players.find((p) => p.id === pid).stable.push(...five);
+  }
+  assert.equal(creatureCount(game, first), 6);
+  assert.equal(creatureCount(game, second), 6);
+  jumpToRound(game, MOON_ROUND); // the next turn to start is the first of the moon round
+  assert.deepEqual(drawAction(game, first), {});
+  assert.equal(game.status, 'ended');
+  assert.equal(game.winnerId, second, 'it is the second keeper’s turn when the goal drops');
+});
+
+test('Stardust: offering a card gives one, once per turn, and is not a Cud discard', () => {
+  const { game, first } = startedGame();
+  const me = game.players.find((p) => p.id === first);
+  me.faction = 'llama';
+  const [a, b] = me.hand;
+  const handBefore = me.hand.length;
+  assert.equal(viewFor(game, first).canOffer, true);
+  assert.deepEqual(offerCard(game, first, a), {});
+  assert.equal(me.stardust, 1);
+  assert.equal(me.hand.length, handBefore - 1, 'Cud must not refund the offering');
+  assert.ok(game.discard.includes(a));
+  assert.equal(game.turn.actions, 1, 'offering does not use the action');
+  assert.equal(viewFor(game, first).canOffer, false);
+  assert.ok(offerCard(game, first, b).error, 'one offering per turn');
+  assert.equal(me.stardust, 1);
+});
+
+test('Stardust: everyone but the starting keeper begins with one', () => {
+  const { game, first, second } = startedGame();
+  assert.equal(activePlayer(game).id, first);
+  assert.equal(game.players.find((p) => p.id === first).stardust, 0);
+  assert.equal(game.players.find((p) => p.id === second).stardust, STARDUST_HEAD_START);
+});
+
+test('Stardust: the last card can be offered, and a full pouch refuses more', () => {
+  const { game, first } = startedGame();
+  const me = game.players.find((p) => p.id === first);
+  game.deck.push(...me.hand.splice(1));
+  assert.deepEqual(offerCard(game, first, me.hand[0]), {});
+  assert.equal(me.hand.length, 0);
+  me.stardust = STARDUST_MAX;
+  me.offerTurn = 0;
+  me.hand.push(game.deck.pop());
+  assert.equal(viewFor(game, first).canOffer, false);
+  assert.ok(offerCard(game, first, me.hand[0]).error);
+});
+
+test('Stardust: spending buys one more action this turn', () => {
+  const { game, first } = startedGame();
+  const me = game.players.find((p) => p.id === first);
+  me.stardust = STARDUST_COST;
+  assert.equal(viewFor(game, first).canSpendStardust, true);
+  assert.deepEqual(spendStardust(game, first), {});
+  assert.equal(me.stardust, 0);
+  assert.equal(game.turn.actions, 2);
+  assert.ok(spendStardust(game, first).error, 'nothing left to spend');
+  assert.deepEqual(drawAction(game, first), {});
+  assert.equal(activePlayer(game).id, first, 'the first of two actions does not end the turn');
+});
+
+test('Stardust: refused off-turn and while a card is being answered', () => {
+  const { game, first, second } = startedGame();
+  const rival = game.players.find((p) => p.id === second);
+  rival.stardust = STARDUST_COST;
+  assert.ok(offerCard(game, second, rival.hand[0]).error);
+  assert.ok(spendStardust(game, second).error);
+  assert.equal(rival.stardust, STARDUST_COST);
+  const me = game.players.find((p) => p.id === first);
+  me.stardust = STARDUST_COST;
+  game.window = { awaiting: [second] };
+  assert.ok(offerCard(game, first, me.hand[0]).error);
+  assert.ok(spendStardust(game, first).error);
+  assert.ok(offerCard(game, first, 'nope').error);
+});
+
+test('a room saved before Stardust existed reads as zero and can start offering', () => {
+  const { game, first } = startedGame();
+  for (const p of game.players) { delete p.stardust; delete p.offerTurn; }
+  const view = viewFor(game, first);
+  assert.deepEqual(view.players.map((p) => p.stardust), [0, 0]);
+  assert.equal(view.canSpendStardust, false);
+  assert.deepEqual(offerCard(game, first, game.players[0].hand[0]), {});
+  assert.equal(game.players[0].stardust, 1);
+});
+
+test('the view tells players when the goal will drop next', () => {
+  const { game, first } = startedGame();
+  assert.deepEqual(viewFor(game, first).moon, { round: 1, risen: false, nextDropIn: MOON_ROUND - 1, nextGoal: 6 });
+  jumpToRound(game, MOON_ROUND + 40);
+  assert.deepEqual(
+    { ...viewFor(game, first).moon, round: 0 },
+    { round: 0, risen: true, nextDropIn: null, nextGoal: null },
+  );
+});
+
+const moments = (game) => game.log.filter((entry) => entry.fx).map((entry) => [entry.fx, entry.fxCard ?? entry.goal]);
+
+test('big moments are tagged in the log: a stopped card, a woken creature, a falling goal', () => {
+  const { game, first, second } = startedGame();
+  assert.deepEqual(moments(game), []);
+
+  const wyrm = putInActiveHand(game, 'm_battering');
+  const roar = pullFromDeck(game, 'i_roar');
+  playerOf(game, second).hand.push(roar);
+  assert.deepEqual(playCard(game, first, wyrm), {});
+  assert.deepEqual(playCard(game, second, roar), {});
+  passAllResponses(game);
+  assert.deepEqual(moments(game), [['stopped', 'm_battering']]);
+
+  // A wild Magical creature is stolen by a keeper of its own faction.
+  const { game: other, first: thief, second: keeper } = startedGame();
+  const stolen = pullFromDeck(other, 'm_harvest');
+  playerOf(other, keeper).stable.push(stolen);
+  assert.equal(isLoyal(other, stolen), false);
+  const charmer = putInActiveHand(other, 'm_enchanting');
+  assert.deepEqual(playCard(other, thief, charmer), {});
+  passAllResponses(other);
+  assert.deepEqual(choose(other, thief, [other.prompt.candidates[0]]), {});
+  assert.deepEqual(choose(other, thief, stolen), {});
+  assert.deepEqual(moments(other), [['woken', 'm_harvest']]);
+
+  const { game: late } = startedGame();
+  jumpToRound(late, MOON_ROUND);
+  late.turn.idx = late.players.length - 1;
+  assert.deepEqual(drawAction(late, activePlayer(late).id), {});
+  assert.deepEqual(moments(late), [['moon', 6]]);
 });

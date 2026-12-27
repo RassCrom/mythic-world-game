@@ -1,0 +1,169 @@
+/* Home, lobby, dialogs and buttons in the same moonlight as the table.
+   The scenery carries the mood; panels stay thin enough to see it. */
+
+/* ---------------- buttons ---------------- */
+
+.btn {
+  border-color: var(--line-strong);
+  background: linear-gradient(180deg, rgba(62, 56, 146, .9), rgba(33, 29, 92, .94));
+  box-shadow: inset 0 1px rgba(222, 230, 255, .16), 0 4px 14px rgba(5, 3, 24, .35);
+  color: var(--text);
+}
+.btn:hover:not(:disabled) {
+  border-color: rgba(222, 230, 255, .6);
+  background: linear-gradient(180deg, #544dba, #332e85);
+  box-shadow: inset 0 1px rgba(222, 230, 255, .24), 0 0 20px rgba(150, 168, 255, .35);
+}
+.btn-primary, .btn-act {
+  border-color: rgba(255, 240, 200, .8);
+  background: linear-gradient(180deg, #fff0c4, var(--gold) 48%, var(--gold-deep));
+  box-shadow: inset 0 1px rgba(255, 255, 255, .8), 0 0 22px var(--gold-glow);
+  color: var(--gold-ink);
+}
+.btn-primary:hover:not(:disabled), .btn-act:hover:not(:disabled) {
+  border-color: #fff6dc;
+  background: linear-gradient(180deg, #fff6dc, #ffdd86 48%, #f7b550);
+  box-shadow: inset 0 1px #fff, 0 0 34px rgba(255, 209, 102, .7);
+}
+.btn.is-on { border-color: #fff; box-shadow: 0 0 0 2px rgba(240, 243, 255, .8); }
+.btn-ghost, .btn-ghost:hover:not(:disabled) { border-color: transparent; box-shadow: none; }
+.btn-ghost { background: transparent; color: var(--text-dim); }
+.btn-ghost:hover:not(:disabled) { background: rgba(186, 198, 255, .12); color: #fff; }
+
+/* ---------------- shared by home and lobby ---------------- */
+
+:is(.home, .lobby) .moon-sky { --moon: .78; z-index: -2; }
+:is(.home, .lobby) .moon-sky::before { opacity: .34; }
+:is(.home, .lobby) .moon-disc { left: 66%; width: clamp(110px, 20vh, 210px); }
+:is(.home, .lobby)::after { background: radial-gradient(ellipse at center, transparent 50%, rgba(7, 5, 30, .5) 100%); }
+.field > span { color: var(--text-dim); font-size: 14px; letter-spacing: 0; text-transform: none; }
+.field input, .bot-field select, .code-input { border-color: var(--line-strong); background: rgba(12, 10, 44, .72); color: var(--text); }
+.field input:focus, .bot-field select:focus { border-color: var(--moon); box-shadow: 0 0 0 3px rgba(186, 198, 255, .28); }
+.home-settings, .lore-panel, .lobby-lore, .lobby-rules { border-color: var(--line); background: rgba(16, 14, 52, .55); }
+.home-settings[open], .lore-panel[open] { border-color: var(--line-strong); background: rgba(16, 14, 52, .84); }
+.settings-summary-icon { border-color: var(--line); background: rgba(186, 198, 255, .1); color: var(--moon); }
+
+/* ---------------- home: no box, the words sit on the night ---------------- */
+
+.home::before, .home .scene-video-scrim {
+  background-image: linear-gradient(90deg, rgba(9, 7, 38, .94), rgba(9, 7, 38, .8) 30%, rgba(9, 7, 38, .12) 60%, transparent);
+}
+.home::before {
+  background-image:
+    linear-gradient(90deg, rgba(9, 7, 38, .94), rgba(9, 7, 38, .8) 30%, rgba(9, 7, 38, .12) 60%, transparent),
+    var(--home-hero, url('/hero-dragons-vs-unicorns.webp'));
+}
+.home { padding: clamp(20px, 5vh, 56px) clamp(20px, 6vw, 96px); }
+.home-card { width: min(430px, 100%); padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.title-un { color: var(--moon); font-size: 17px; letter-spacing: .3em; text-shadow: 0 0 20px rgba(200, 214, 255, .7); }
+.tagline { color: var(--text); font-size: 17px; line-height: 1.5; }
+.home-factions { gap: 7px; margin: 0; }
+.home-factions li, .home-factions :is(.faction-dragon, .faction-unicorn, .faction-llama) { padding: 0; border: 0; background: none; color: var(--text-dim); font-size: 15px; }
+
+/* ---------------- lobby ---------------- */
+
+.lobby::before {
+  background-image: linear-gradient(180deg, rgba(9, 7, 38, .5), rgba(9, 7, 38, .74)), url('/hero-dragons-vs-unicorns.webp');
+}
+.lobby .scene-video-scrim { background: linear-gradient(180deg, rgba(9, 7, 38, .42), rgba(9, 7, 38, .66)); }
+.lobby-card {
+  width: min(560px, 100%);
+  padding: clamp(18px, 2.6vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  background: linear-gradient(165deg, rgba(36, 32, 100, .74), rgba(13, 11, 46, .84));
+  box-shadow: 0 28px 90px rgba(5, 3, 24, .6);
+  text-align: left;
+}
+.lobby-title { color: #fff; font-size: 34px; line-height: 1.1; }
+.lobby-sub { font-size: 16px; }
+.lobby-choose, .lobby-party { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.room-share { flex-direction: row; align-items: center; gap: 12px; }
+.room-share .room-link { align-self: center; flex: none; }
+.room-code {
+  flex: 1; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 14px; text-align: left;
+  padding: 8px 16px; border: 1px solid var(--line-strong); border-radius: 16px; background: rgba(12, 10, 44, .6);
+}
+.room-code-label { font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--text-dim); }
+.room-code-copy { grid-column: 1; font-size: 12px; color: var(--text-faint); }
+.room-code-value { grid-area: 1 / 2 / 3 / 3; justify-self: end; color: #fff; font-size: 30px; line-height: 1.1; }
+
+.faction-pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.faction-option { border-color: var(--line); background: rgba(16, 14, 52, .6); }
+.faction-option em { color: var(--text-dim); font-size: 13px; line-height: 1.35; }
+.faction-option .faction-motto { color: var(--moon); font-family: inherit; font-size: 13px; }
+.faction-option .faction-count { font-size: 12px; }
+.lobby-rule { color: var(--text-dim); font-size: 14px; }
+.lobby-lore summary, .lobby-rules summary strong { color: var(--moon); font-size: 14px; letter-spacing: 0; text-transform: none; }
+.lobby-rules summary::before { color: var(--moon); }
+.lobby-players li { border-color: var(--line); background: rgba(12, 10, 44, .55); }
+.lobby-party .btn-lg { width: 100%; }
+
+.lobby-nights { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.lobby-nights li { display: grid; grid-template-columns: 30px 1fr; gap: 10px; align-items: center; color: var(--text-dim); font-size: 14px; line-height: 1.4; }
+.lobby-nights .glyph { width: 28px; height: 28px; color: var(--moon); filter: drop-shadow(0 0 6px rgba(200, 214, 255, .6)); }
+.lobby-nights b { color: #fff; }
+
+@media (min-width: 960px) {
+  .lobby-card { width: min(1080px, 100%); display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 36px; align-items: start; }
+}
+@media (max-width: 640px) {
+  .home { align-items: end; padding: 24px 20px 28px; }
+  .home::before, .home .scene-video-scrim { background-image: linear-gradient(180deg, rgba(9, 7, 38, .1), rgba(9, 7, 38, .82) 34%, rgba(9, 7, 38, .94)); }
+  .home::before { background-image: linear-gradient(180deg, rgba(9, 7, 38, .1), rgba(9, 7, 38, .82) 34%, rgba(9, 7, 38, .94)), var(--home-hero, url('/hero-dragons-vs-unicorns.webp')); }
+  .home-card { padding-top: 11vh; }
+  :is(.home, .lobby) .moon-disc { left: 76%; top: 2%; width: 92px; }
+
+  .lobby { padding: 0; }
+  .lobby-card { min-height: 100dvh; padding: 22px 16px 16px; border: 0; border-radius: 0; box-shadow: none; }
+  .room-share { flex-wrap: wrap; }
+  .room-share .room-link { flex: 1 1 100%; }
+  .faction-pick { grid-template-columns: 1fr; gap: 8px; }
+  .faction-option { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: 12px; padding: 10px 12px; }
+  .faction-option .faction-motto { display: none; }
+  /* Starting the game stays in reach however long the page gets. */
+  .lobby-party .btn-lg { position: sticky; bottom: 12px; z-index: 5; }
+}
+
+/* ---------------- dialogs ---------------- */
+
+.modal-scrim { background: rgba(8, 6, 34, .66); }
+.modal, .codex, .host-tools-menu { border-color: var(--line-strong); background: linear-gradient(165deg, rgba(40, 36, 110, .97), rgba(14, 12, 50, .98)); }
+.modal-head h2 { color: #fff; font-size: 22px; line-height: 1.2; }
+
+.modal-result { width: min(460px, 100%); overflow: hidden; }
+.modal-result .modal-head { justify-content: center; }
+.modal-result .modal-head h2 { font-size: 40px; }
+.modal-result .win-banner { position: relative; width: 112px; height: 112px; margin: 6px auto 14px; }
+.modal-result .win-banner .glyph { position: relative; width: 62px; height: 62px; }
+.modal-result.is-won .win-banner::before {
+  content: ''; position: absolute; inset: -130%; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(rgba(214, 224, 255, .3) 0 6deg, transparent 6deg 20deg);
+  mask: radial-gradient(circle, #000 16%, transparent 68%); -webkit-mask: radial-gradient(circle, #000 16%, transparent 68%);
+  animation: win-rays 36s linear infinite;
+}
+.modal-result.is-won .modal-head h2 { animation: win-title .8s cubic-bezier(.2, 1.5, .4, 1) both; text-shadow: 0 0 30px rgba(200, 214, 255, .9); }
+@keyframes win-rays { to { transform: rotate(360deg); } }
+@keyframes win-title { from { transform: scale(.5); opacity: 0; } }
+.win-standings { position: relative; }
+.win-standings li { background: rgba(20, 17, 66, .8); }
+.win-standings li.is-winner { border-color: var(--moon); background: rgba(70, 66, 160, .7); }
+.win-standings li.is-you .win-standings-name, .win-standings li.is-winner .win-standings-score { color: #fff; }
+
+@media (prefers-reduced-motion: reduce) { .modal-result .win-banner::before, .modal-result .modal-head h2 { animation: none !important; } }
+html[data-effects='reduced'] :is(.modal-result .win-banner, .modal-result .win-banner::before, .modal-result .modal-head h2) { animation: none !important; }
+html[data-effects='reduced'] .modal-result .win-banner::before { animation: none !important; }
+
+/* ---------------- card book ---------------- */
+/* One column that cannot grow past the panel, whatever the filters need. */
+.codex { grid-template-columns: minmax(0, 1fr); }
+.codex-tools > * { min-width: 0; }
+@media (min-width: 1000px) and (min-height: 651px) {
+  .codex-tools { flex-wrap: wrap; row-gap: 6px; }
+  .codex-tools .type-filters { flex: 0 1 auto; flex-wrap: wrap; overflow: visible; }
+}
+.battlefield-setting select, .home-settings select { text-overflow: ellipsis; }
+/* On a phone held sideways the cards need the height more than the legend does. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .codex-lore { display: none; }
+}
